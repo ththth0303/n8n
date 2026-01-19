@@ -1,0 +1,23 @@
+--- a/packages/cli/src/license.ts
++++ b/packages/cli/src/license.ts
+@@ -249,7 +249,20 @@ export class License implements LicenseProvider {
+ 	}
+ 
+ 	isLicensed(feature: BooleanLicenseFeature) {
+-		return this.manager?.hasFeatureEnabled(feature) ?? false;
++		// DEV MODE: Enable features from N8N_DEV_FEATURES env var
++		const devFeatures = process.env.N8N_DEV_FEATURES;
++		if (devFeatures) {
++			const enabledFeatures = devFeatures.split(',').map(f => f.trim());
++			if (enabledFeatures.includes(feature)) {
++				this.logger?.debug(`🔧 DEV MODE: Feature ${feature} enabled via N8N_DEV_FEATURES`);
++				return true;
++			}
++		}
++		
++		// Original implementation
++		return this.manager?.hasFeatureEnabled(feature) ?? false;
+ 	}
+ 
+ 	/** @deprecated Use `LicenseState.isDynamicCredentialsLicensed` instead. */
+

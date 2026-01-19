@@ -250,6 +250,32 @@ export class License implements LicenseProvider {
 	}
 
 	isLicensed(feature: BooleanLicenseFeature) {
+		// DEV MODE: Skip showNonProdBanner to hide non-production banner
+		if (
+			(process.env.N8N_DEV_FULL_LICENSE === 'true' || process.env.N8N_DEV_FEATURES) &&
+			feature === LICENSE_FEATURES.SHOW_NON_PROD_BANNER
+		) {
+			this.logger?.debug(`🔧 DEV MODE: Feature ${feature} disabled to hide non-production banner`);
+			return false;
+		}
+
+		// DEV MODE: Full Enterprise License - Enable ALL features
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			this.logger?.debug(`🔧 DEV MODE: Feature ${feature} enabled via N8N_DEV_FULL_LICENSE`);
+			return true;
+		}
+
+		// DEV MODE: Enable specific features from N8N_DEV_FEATURES env var
+		const devFeatures = process.env.N8N_DEV_FEATURES;
+		if (devFeatures) {
+			const enabledFeatures = devFeatures.split(',').map((f) => f.trim());
+			if (enabledFeatures.includes(feature)) {
+				this.logger?.debug(`🔧 DEV MODE: Feature ${feature} enabled via N8N_DEV_FEATURES`);
+				return true;
+			}
+		}
+
+		// Original implementation
 		return this.manager?.hasFeatureEnabled(feature) ?? false;
 	}
 
@@ -416,26 +442,46 @@ export class License implements LicenseProvider {
 
 	/** @deprecated Use `LicenseState` instead. */
 	getUsersLimit() {
+		// DEV MODE: Full Enterprise License - Unlimited users
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return UNLIMITED_LICENSE_QUOTA;
+		}
 		return this.getValue(LICENSE_QUOTAS.USERS_LIMIT) ?? UNLIMITED_LICENSE_QUOTA;
 	}
 
 	/** @deprecated Use `LicenseState` instead. */
 	getTriggerLimit() {
+		// DEV MODE: Full Enterprise License - Unlimited triggers
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return UNLIMITED_LICENSE_QUOTA;
+		}
 		return this.getValue(LICENSE_QUOTAS.TRIGGER_LIMIT) ?? UNLIMITED_LICENSE_QUOTA;
 	}
 
 	/** @deprecated Use `LicenseState` instead. */
 	getVariablesLimit() {
+		// DEV MODE: Full Enterprise License - Unlimited variables
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return UNLIMITED_LICENSE_QUOTA;
+		}
 		return this.getValue(LICENSE_QUOTAS.VARIABLES_LIMIT) ?? UNLIMITED_LICENSE_QUOTA;
 	}
 
 	/** @deprecated Use `LicenseState` instead. */
 	getAiCredits() {
+		// DEV MODE: Full Enterprise License - Unlimited AI credits
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return UNLIMITED_LICENSE_QUOTA;
+		}
 		return this.getValue(LICENSE_QUOTAS.AI_CREDITS) ?? 0;
 	}
 
 	/** @deprecated Use `LicenseState` instead. */
 	getWorkflowHistoryPruneLimit() {
+		// DEV MODE: Full Enterprise License - No prune limit
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return UNLIMITED_LICENSE_QUOTA;
+		}
 		return (
 			this.getValue(LICENSE_QUOTAS.WORKFLOW_HISTORY_PRUNE_LIMIT) ??
 			DEFAULT_WORKFLOW_HISTORY_PRUNE_LIMIT
@@ -444,10 +490,18 @@ export class License implements LicenseProvider {
 
 	/** @deprecated Use `LicenseState` instead. */
 	getTeamProjectLimit() {
+		// DEV MODE: Full Enterprise License - Unlimited team projects
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return UNLIMITED_LICENSE_QUOTA;
+		}
 		return this.getValue(LICENSE_QUOTAS.TEAM_PROJECT_LIMIT) ?? 0;
 	}
 
 	getPlanName(): string {
+		// DEV MODE: Full Enterprise License - Show as Enterprise Dev
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return 'Enterprise Dev';
+		}
 		return this.getValue('planName') ?? 'Community';
 	}
 
@@ -461,6 +515,10 @@ export class License implements LicenseProvider {
 
 	/** @deprecated Use `LicenseState` instead. */
 	isWithinUsersLimit() {
+		// DEV MODE: Full Enterprise License - Always within limit
+		if (process.env.N8N_DEV_FULL_LICENSE === 'true') {
+			return true;
+		}
 		return this.getUsersLimit() === UNLIMITED_LICENSE_QUOTA;
 	}
 
